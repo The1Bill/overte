@@ -9,6 +9,7 @@
 //  See the accompanying file LICENSE or http://www.apache.org/licenses/LICENSE-2.0.html
 //
 
+#include <QDebug>
 #include "CharacterController.h"
 
 #include <AvatarConstants.h>
@@ -489,6 +490,12 @@ void CharacterController::playerStep(btCollisionWorld* collisionWorld, btScalar 
             }
         }
     }
+    static int tfStepDbg = 0;
+    if (++tfStepDbg % 30 == 0 && _targetVelocity.length2() > 0.001f) {
+        qDebug() << "[TAVERN-FORK] cc en=" << _stepUpEnabled << "stepping=" << _steppingUp
+                 << "stepH=" << (float)_stepHeight << "minH=" << (float)_minStepHeight
+                 << "tgtV=" << (float)_targetVelocity.length() << "onG=" << onGround();
+    }
     _rigidBody->setLinearVelocity(velocity + _parentVelocity);
     _ghost.setWorldTransform(_rigidBody->getWorldTransform());
 }
@@ -720,8 +727,14 @@ void CharacterController::applyMotor(int index, btScalar dt, btVector3& worldVel
     btVector3 velocity = rotateToMotorFrame(worldVelocity);
 
     int32_t collisionMask = computeCollisionMask();
+    // [TAVERN-FORK] dropped the (motor.hTimescale == motor.vTimescale) clause: a uniform
+    // timescale (e.g. MyAvatar.motorTimescale, the only knob scripts have) forced every
+    // scripted walk into the plain-blend path where the _steppingUp latch is never
+    // evaluated, so detected steps (0.2 m risers) became impassable walls. The grounded
+    // branch below handles equal timescales identically; Hover/collisionless still
+    // short-circuit as before.
     if (collisionMask == BULLET_COLLISION_MASK_COLLISIONLESS ||
-            _state == State::Hover || motor.hTimescale == motor.vTimescale) {
+            _state == State::Hover) {
         // modify velocity
         btScalar tau = dt / motor.hTimescale;
         if (tau > 1.0f) {

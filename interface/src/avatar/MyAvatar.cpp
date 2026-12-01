@@ -3805,6 +3805,11 @@ void MyAvatar::updatePosition(float deltaTime) {
             }
             _characterController.testRayShotgun(position, step, result);
             _characterController.setStepUpEnabled(result.walkable);
+            static int tfScanDbg = 0;
+            if (++tfScanDbg % 15 == 0) {
+                qDebug() << "[TAVERN-FORK] scan walkable=" << result.walkable
+                         << "step=(" << step.x << "," << step.y << "," << step.z << ")";
+            }
         }
     }
 }

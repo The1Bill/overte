@@ -2500,6 +2500,12 @@ signals:
     void disableHandTouchForIDChanged(const QUuid& entityID, bool disable);
 
 private slots:
+    // [TAVERN-FORK] scriptable jump (engine walking-state jump, like the spacebar).
+    /*@jsdoc
+     * [TAVERN-FORK] Makes the avatar perform an engine jump, like pressing the spacebar.
+     * @function MyAvatar.jump
+     */
+    Q_INVOKABLE void jump();
     void leaveDomain();
     void updateCollisionCapsuleCache();
 
@@ -2540,8 +2546,6 @@ private:
 
     void saveAvatarScale();
 
-    // [TAVERN-FORK] scriptable jump (engine walking-state jump, like the spacebar).
-    Q_INVOKABLE void jump();
     glm::vec3 getScriptedMotorVelocity() const { return _scriptedMotorVelocity; }
     float getScriptedMotorTimescale() const { return _scriptedMotorTimescale; }
     QString getScriptedMotorFrame() const;
