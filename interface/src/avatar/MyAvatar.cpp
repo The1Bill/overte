@@ -2703,6 +2703,11 @@ controller::Pose MyAvatar::getControllerPoseInAvatarFrame(controller::Action act
     }
 }
 
+// [TAVERN-FORK] scriptable jump: same path as the spacebar drive key.
+void MyAvatar::jump() {
+    _characterController.jump();
+}
+
 void MyAvatar::updateMotors() {
     _characterController.clearMotors();
 
@@ -3785,6 +3790,19 @@ void MyAvatar::updatePosition(float deltaTime) {
             glm::vec3 position = getWorldPosition();
             MyCharacterController::RayShotgunResult result;
             glm::vec3 step = deltaTime * (getWorldOrientation() * _actionMotorVelocity);
+            // [TAVERN-FORK] Walkability must follow the SCRIPTED motor too. Without
+            // this, a scripted walk (action motor zero) produces a degenerate shotgun
+            // scan, setStepUpEnabled(false) sticks, and the engine's own step-up is
+            // disabled for our avatar: every stair riser becomes a wall.
+            if (glm::length2(step) < 1.0e-6f && (_motionBehaviors & AVATAR_MOTION_SCRIPTED_MOTOR_ENABLED)) {
+                glm::quat motorRotation;
+                if (_scriptedMotorFrame == SCRIPTED_MOTOR_CAMERA_FRAME) {
+                    motorRotation = getMyHead()->getHeadOrientation() * glm::angleAxis(PI, Vectors::UNIT_Y);
+                } else if (_scriptedMotorFrame == SCRIPTED_MOTOR_AVATAR_FRAME) {
+                    motorRotation = getWorldOrientation() * glm::angleAxis(PI, Vectors::UNIT_Y);
+                }
+                step = deltaTime * (motorRotation * _scriptedMotorVelocity);
+            }
             _characterController.testRayShotgun(position, step, result);
             _characterController.setStepUpEnabled(result.walkable);
         }

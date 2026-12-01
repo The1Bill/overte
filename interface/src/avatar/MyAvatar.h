@@ -2540,6 +2540,8 @@ private:
 
     void saveAvatarScale();
 
+    // [TAVERN-FORK] scriptable jump (engine walking-state jump, like the spacebar).
+    Q_INVOKABLE void jump();
     glm::vec3 getScriptedMotorVelocity() const { return _scriptedMotorVelocity; }
     float getScriptedMotorTimescale() const { return _scriptedMotorTimescale; }
     QString getScriptedMotorFrame() const;
