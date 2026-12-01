@@ -3805,11 +3805,13 @@ void MyAvatar::updatePosition(float deltaTime) {
             }
             _characterController.testRayShotgun(position, step, result);
             _characterController.setStepUpEnabled(result.walkable);
+#ifdef TAVERN_TELEMETRY
             static int tfScanDbg = 0;
             if (++tfScanDbg % 15 == 0) {
                 qDebug() << "[TAVERN-FORK] scan walkable=" << result.walkable
                          << "step=(" << step.x << "," << step.y << "," << step.z << ")";
             }
+#endif
         }
     }
 }
@@ -4420,6 +4422,31 @@ void MyAvatar::setDriveKey(DriveKeys key, float val) {
     } catch (const std::exception&) {
         qCCritical(interfaceapp) << Q_FUNC_INFO << ": Index out of bounds";
     }
+}
+
+
+// [TAVERN-FORK] see MyAvatar.h: additive, self-expiring script drive keys + edge-triggered jump.
+void MyAvatar::setScriptDrive(float forward, float strafe, float rise, float turn, float jump, float expiryMS) {
+    _scriptDrive = glm::clamp(glm::vec4(strafe, rise, forward, turn), glm::vec4(-1.0f), glm::vec4(1.0f));
+    qint64 nowMs = usecTimestampNow() / 1000;
+    _scriptDriveExpiryMs = nowMs + (qint64)qMax(0.0f, expiryMS);
+    bool wantJump = jump > 0.5f;
+    if (wantJump && !_scriptJumpHeld) {
+        MyAvatar::jump();
+    }
+    _scriptJumpHeld = wantJump;
+}
+
+bool MyAvatar::scriptDrive(glm::vec4& out) {
+    out = _scriptDrive;
+    qint64 nowMs = usecTimestampNow() / 1000;
+    if (nowMs > _scriptDriveExpiryMs) {
+        out = glm::vec4(0.0f);
+        _scriptDrive = out;
+        _scriptJumpHeld = false;
+        return false;
+    }
+    return glm::length(_scriptDrive) > 0.001f;
 }
 
 float MyAvatar::getDriveKey(DriveKeys key) const {

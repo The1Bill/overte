@@ -1043,6 +1043,37 @@ public:
     void setSprintMode(bool sprint);
     float getDriveKey(DriveKeys key) const;
 
+    // [TAVERN-FORK] Script-driven walking. These feed the SAME per-frame drive-key array the
+    // keyboard feeds (Application input pump), so the avatar walks with its normal gait
+    // animation, collision, step-up and slope handling - not a kinematic motor slide.
+    // Values expire `expiryMS` after the last call so a crashed script cannot keep walking
+    // the avatar. `jump` is edge-triggered (>0.5 fires one engine jump).
+    /*@jsdoc
+     * [TAVERN-FORK] Drive the avatar through its normal walking pipeline (same drive keys the
+     * keyboard feeds): real gait animation, collision, step-up, slopes. The drive expires
+     * `expiryMS` ms after the last call, so an abandoned script stops the avatar.
+     * @function MyAvatar.setScriptDrive
+     * @param {number} forward - Forward/backward drive, -1.0 to 1.0.
+     * @param {number} strafe - Lateral drive (TRANSLATE_X sign), -1.0 to 1.0.
+     * @param {number} rise - Up/down drive (fly assist), -1.0 to 1.0.
+     * @param {number} turn - Yaw turn drive, -1.0 to 1.0.
+     * @param {number} jump - Values >0.5 fire one engine jump (edge triggered).
+     * @param {number} expiryMS - Drive expires this many ms after the last call (e.g. 600).
+     */
+    Q_INVOKABLE void setScriptDrive(float forward, float strafe, float rise, float turn, float jump, float expiryMS);
+
+    // [TAVERN-FORK] consumed by the Application per-frame input pump; applies expiry internally.
+    bool scriptDrive(glm::vec4& out);
+
+    // [TAVERN-FORK] scriptable jump (engine walking-state jump, like the spacebar).
+    // MUST be a public Q_INVOKABLE: MyAvatar is exposed via QJSEngine::newQObject, which does
+    // NOT see private slots (an earlier private-slot binding read as undefined in JS).
+    /*@jsdoc
+     * [TAVERN-FORK] Makes the avatar perform an engine jump, like pressing the spacebar.
+     * @function MyAvatar.jump
+     */
+    Q_INVOKABLE void jump();
+
     /*@jsdoc
      * Gets the value of a drive key, regardless of whether it is disabled.
      * @function MyAvatar.getRawDriveKey
@@ -2500,12 +2531,6 @@ signals:
     void disableHandTouchForIDChanged(const QUuid& entityID, bool disable);
 
 private slots:
-    // [TAVERN-FORK] scriptable jump (engine walking-state jump, like the spacebar).
-    /*@jsdoc
-     * [TAVERN-FORK] Makes the avatar perform an engine jump, like pressing the spacebar.
-     * @function MyAvatar.jump
-     */
-    Q_INVOKABLE void jump();
     void leaveDomain();
     void updateCollisionCapsuleCache();
 
@@ -2581,6 +2606,11 @@ private:
     glm::mat4 computeCameraRelativeHandControllerMatrix(const glm::mat4& controllerSensorMatrix) const;
 
     std::array<float, MAX_DRIVE_KEYS> _driveKeys;
+
+    // [TAVERN-FORK] script drive: x=strafe, y=rise, z=forward, w=turn; expiry in wall-clock ms
+    glm::vec4 _scriptDrive{0.0f, 0.0f, 0.0f, 0.0f};
+    bool _scriptJumpHeld{false};
+    qint64 _scriptDriveExpiryMs{0};
     std::bitset<MAX_DRIVE_KEYS> _disabledDriveKeys;
 
     bool _enableFlying { false };

@@ -2055,6 +2055,21 @@ void Application::update(float deltaTime) {
             myAvatar->setDriveKey(MyAvatar::ZOOM, userInputMapper->getActionState(controller::Action::TRANSLATE_CAMERA_Z));
         }
 
+        // [TAVERN-FORK] blend additive SCRIPT drive keys into the same per-frame pipeline the
+        // keyboard feeds, so scripted walking uses real gait + collision + step-up. Self-expiring.
+        {
+            glm::vec4 scriptDriveVec;
+            if (myAvatar->scriptDrive(scriptDriveVec)) {
+                auto addDriveKey = [myAvatar](MyAvatar::DriveKeys key, float add) {
+                    myAvatar->setDriveKey(key, qBound(-1.0f, myAvatar->getDriveKey(key) + add, 1.0f));
+                };
+                addDriveKey(MyAvatar::TRANSLATE_X, scriptDriveVec.x);
+                addDriveKey(MyAvatar::TRANSLATE_Y, scriptDriveVec.y);
+                addDriveKey(MyAvatar::TRANSLATE_Z, scriptDriveVec.z);
+                addDriveKey(MyAvatar::YAW, scriptDriveVec.w);
+            }
+        }
+
         myAvatar->setSprintMode((bool)userInputMapper->getActionState(controller::Action::SPRINT));
         static const std::vector<controller::Action> avatarControllerActions = {
             controller::Action::LEFT_HAND,
