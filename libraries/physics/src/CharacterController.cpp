@@ -490,12 +490,14 @@ void CharacterController::playerStep(btCollisionWorld* collisionWorld, btScalar 
             }
         }
     }
+#ifdef TAVERN_TELEMETRY
     static int tfStepDbg = 0;
     if (++tfStepDbg % 30 == 0 && _targetVelocity.length2() > 0.001f) {
         qDebug() << "[TAVERN-FORK] cc en=" << _stepUpEnabled << "stepping=" << _steppingUp
                  << "stepH=" << (float)_stepHeight << "minH=" << (float)_minStepHeight
                  << "tgtV=" << (float)_targetVelocity.length() << "onG=" << onGround();
     }
+#endif
     _rigidBody->setLinearVelocity(velocity + _parentVelocity);
     _ghost.setWorldTransform(_rigidBody->getWorldTransform());
 }
